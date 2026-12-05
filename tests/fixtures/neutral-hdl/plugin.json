@@ -1,0 +1,10 @@
+{
+  "schema": 2,
+  "id": "neutral-hdl",
+  "name": "Neutral HDL Test Provider",
+  "version": "1.0.0",
+  "target": "linux-x86_64",
+  "runtime": "vedit-linux-x86_64-v1",
+  "dependencies": [{"id": "scala", "version": "1.0.0"}],
+  "contributions": {"scala": {"profile": "metadata/lang-profile.json"}}
+}
