@@ -1,0 +1,189 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "VEdit plugin protocol v1",
+  "protocolVersion": 1,
+  "jsonrpc": "2.0",
+  "transport": {"encoding":"UTF-8","framing":"LF","acceptCRLF":true,"batch":false},
+  "limits": {
+    "frameBytes": 1048576,
+    "outgoingBytes": 2097152,
+    "pendingRequests": 256,
+    "diagnosticBytes": 4096,
+    "initializeMilliseconds": 5000,
+    "shutdownGraceMilliseconds": 250,
+    "terminateGraceMilliseconds": 250,
+    "commandsPerPlugin": 64,
+    "commandSpecBytesPerPlugin": 262144,
+    "docksPerPlugin": 16,
+    "dockSpecBytesPerPlugin": 2097152,
+    "startupOutputBytes": 262144,
+    "controlsPerDock": 64,
+    "columnsPerControl": 32,
+    "cellsPerDock": 8192,
+    "treeRowDepth": 16,
+    "inputCodeUnits": 32767,
+    "editorReplyEnvelopeBytes": 256
+  },
+  "errors": {
+    "parseError": -32700,
+    "invalidRequest": -32600,
+    "methodNotFound": -32601,
+    "invalidParams": -32602,
+    "internalError": -32603,
+    "unavailable": -32001,
+    "conflict": -32002,
+    "notFound": -32003,
+    "wrongPhase": -32004,
+    "limitExceeded": -32005
+  },
+  "manifest": {"$ref":"#/$defs/manifest"},
+  "requestId": {"$ref":"#/$defs/requestId"},
+  "operations": {
+    "initialize": {
+      "sender":"host","kind":"request","phases":["starting"],
+      "params":{"type":"object","additionalProperties":false,"required":["protocolVersion","pluginId","pluginRoot"],"properties":{"protocolVersion":{"const":1},"pluginId":{"$ref":"#/$defs/pluginId"},"pluginRoot":{"$ref":"#/$defs/absolutePath"}}},
+      "result":{"type":"object","additionalProperties":false,"required":["protocolVersion"],"properties":{"protocolVersion":{"const":1}}}
+    },
+    "shutdown": {
+      "sender":"host","kind":"request","phases":["stopping"],
+      "params":{"$ref":"#/$defs/empty"},"result":{"type":"null"}
+    },
+    "command.register": {
+      "sender":"plugin","kind":"request","phases":["starting"],
+      "params":{"type":"object","additionalProperties":false,"required":["id","title"],"properties":{"id":{"$ref":"#/$defs/localId"},"title":{"$ref":"#/$defs/title"}}},"result":{"type":"null"}
+    },
+    "dock.create": {
+      "sender":"plugin","kind":"request","phases":["starting"],
+      "params":{"type":"object","additionalProperties":false,"required":["id","title","controls"],"properties":{"id":{"$ref":"#/$defs/localId"},"title":{"$ref":"#/$defs/title"},"controls":{"$ref":"#/$defs/controls"}}},"result":{"type":"null"}
+    },
+    "dock.update": {
+      "sender":"plugin","kind":"request","phases":["active"],
+      "params":{"type":"object","additionalProperties":false,"required":["id","controls"],"properties":{"id":{"$ref":"#/$defs/localId"},"controls":{"$ref":"#/$defs/controls"}}},"result":{"type":"null"}
+    },
+    "dock.show": {
+      "sender":"plugin","kind":"request","phases":["active"],
+      "params":{"$ref":"#/$defs/localIdObject"},"result":{"type":"null"}
+    },
+    "editor.context": {
+      "sender":"plugin","kind":"request","phases":["starting","active"],
+      "params":{"$ref":"#/$defs/empty"},
+      "result":{"type":"object","additionalProperties":false,"required":["projectRoot","activePath"],"properties":{"projectRoot":{"$ref":"#/$defs/nullablePath"},"activePath":{"$ref":"#/$defs/nullablePath"}}}
+    },
+    "editor.open": {
+      "sender":"plugin","kind":"request","phases":["active"],
+      "params":{"type":"object","additionalProperties":false,"required":["path"],"properties":{"path":{"$ref":"#/$defs/absolutePath"},"position":{"$ref":"#/$defs/position"}}},"result":{"type":"null"}
+    },
+    "editor.getText": {
+      "sender":"plugin","kind":"request","phases":["active"],
+      "params":{"type":"object","additionalProperties":false,"required":["path"],"properties":{"path":{"$ref":"#/$defs/absolutePath"},"range":{"$ref":"#/$defs/range"}}},
+      "result":{"$ref":"#/$defs/textObject"}
+    },
+    "editor.replaceText": {
+      "sender":"plugin","kind":"request","phases":["active"],
+      "params":{"type":"object","additionalProperties":false,"required":["path","range","text","expectedText"],"properties":{"path":{"$ref":"#/$defs/absolutePath"},"range":{"$ref":"#/$defs/range"},"text":{"type":"string"},"expectedText":{"type":"string"}}},
+      "result":{"type":"null"}
+    },
+    "editor.getSelection": {
+      "sender":"plugin","kind":"request","phases":["active"],"params":{"$ref":"#/$defs/pathObject"},
+      "result":{"type":"object","additionalProperties":false,"required":["text","range"],"properties":{"text":{"type":"string"},"range":{"oneOf":[{"$ref":"#/$defs/range"},{"type":"null"}]}}}
+    },
+    "editor.replaceSelection": {
+      "sender":"plugin","kind":"request","phases":["active"],
+      "params":{"type":"object","additionalProperties":false,"required":["path","text","expectedText","expectedRange"],"properties":{"path":{"$ref":"#/$defs/absolutePath"},"text":{"type":"string"},"expectedText":{"type":"string"},"expectedRange":{"$ref":"#/$defs/range"}}},
+      "result":{"type":"null"}
+    },
+    "output.append": {
+      "sender":"plugin","kind":"request","phases":["starting","active"],
+      "params":{"$ref":"#/$defs/textObject"},"result":{"type":"null"}
+    },
+    "tool.run": {
+      "sender":"plugin","kind":"request","phases":["active"],
+      "params":{"type":"object","additionalProperties":false,"required":["program","args"],"properties":{"program":{"$ref":"#/$defs/program"},"args":{"type":"array","items":{"$ref":"#/$defs/processString"}},"cwd":{"$ref":"#/$defs/absolutePath"},"env":{"$ref":"#/$defs/environment"}}},
+      "result":{"$ref":"#/$defs/toolIdObject"}
+    },
+    "tool.stop": {
+      "sender":"plugin","kind":"request","phases":["active"],
+      "params":{"$ref":"#/$defs/toolIdObject"},"result":{"type":"null"}
+    },
+    "resource.resolve": {
+      "sender":"plugin","kind":"request","phases":["starting","active"],
+      "params":{"type":"object","additionalProperties":false,"required":["pluginId","key"],"properties":{"pluginId":{"$ref":"#/$defs/pluginId"},"key":{"$ref":"#/$defs/resourceKey"}}},
+      "result":{"$ref":"#/$defs/resource"}
+    },
+    "resource.list": {
+      "sender":"plugin","kind":"request","phases":["active"],
+      "params":{"type":"object","additionalProperties":false,"required":["key"],"properties":{"key":{"$ref":"#/$defs/resourceKey"}}},
+      "result":{"type":"object","additionalProperties":false,"required":["resources"],"properties":{"resources":{"type":"array","items":{"$ref":"#/$defs/resource"}}}}
+    },
+    "command.invoked": {"sender":"host","kind":"notification","phases":["active"],"params":{"$ref":"#/$defs/localIdObject"}},
+    "dock.activated": {
+      "sender":"host","kind":"notification","phases":["active"],
+      "params":{"type":"object","additionalProperties":false,"required":["dockId","controlId","value"],"properties":{"dockId":{"$ref":"#/$defs/localId"},"controlId":{"$ref":"#/$defs/localId"},"value":{"type":["null","string"]}}}
+    },
+    "editor.projectChanged": {
+      "sender":"host","kind":"notification","phases":["active"],
+      "params":{"type":"object","additionalProperties":false,"required":["projectRoot"],"properties":{"projectRoot":{"$ref":"#/$defs/nullablePath"}}}
+    },
+    "editor.activeChanged": {
+      "sender":"host","kind":"notification","phases":["active"],
+      "params":{"type":"object","additionalProperties":false,"required":["path"],"properties":{"path":{"$ref":"#/$defs/nullablePath"}}}
+    },
+    "editor.saved": {"sender":"host","kind":"notification","phases":["active"],"params":{"$ref":"#/$defs/pathObject"}},
+    "tool.output": {
+      "sender":"host","kind":"notification","phases":["active"],
+      "params":{"type":"object","additionalProperties":false,"required":["id","stream","text"],"properties":{"id":{"$ref":"#/$defs/toolId"},"stream":{"enum":["stdout","stderr"]},"text":{"type":"string"}}}
+    },
+    "tool.exited": {
+      "sender":"host","kind":"notification","phases":["active"],
+      "params":{"oneOf":[
+        {"type":"object","additionalProperties":false,"required":["id","status","exitCode"],"properties":{"id":{"$ref":"#/$defs/toolId"},"status":{"const":"exited"},"exitCode":{"type":"integer"}}},
+        {"type":"object","additionalProperties":false,"required":["id","status","exitCode"],"properties":{"id":{"$ref":"#/$defs/toolId"},"status":{"enum":["crashed","failed","cancelled"]},"exitCode":{"type":"null"}}}
+      ]}
+    }
+  },
+  "$defs": {
+    "requestId": {"oneOf":[{"type":"string","minLength":1},{"type":"integer","minimum":0,"maximum":9007199254740991}]},
+    "pluginId": {"type":"string","pattern":"^[a-z0-9][a-z0-9_-]{0,127}$"},
+    "localId": {"type":"string","pattern":"^[A-Za-z0-9][A-Za-z0-9_.-]*$"},
+    "toolId": {"type":"string","minLength":1},
+    "title": {"type":"string","minLength":1,"pattern":"^[^\\x00]*$"},
+    "absolutePath": {"type":"string","pattern":"^/[^\\x00]*$"},
+    "nullablePath": {"oneOf":[{"$ref":"#/$defs/absolutePath"},{"type":"null"}]},
+    "packagePath": {"type":"string","pattern":"^(?!/)(?!(?:.*/)?\\.{1,2}(?:/|$))[^/\\x00]+(?:/[^/\\x00]+)*$"},
+    "version": {"type":"string","pattern":"^(0|[1-9][0-9]{0,8})\\.(0|[1-9][0-9]{0,8})\\.(0|[1-9][0-9]{0,8})$"},
+    "resourceKey": {"type":"string","pattern":"^[^.\\x00-\\x1f\\x7f]+(?:\\.[^.\\x00-\\x1f\\x7f]+)*$","maxLength":1024},
+    "contributionName": {"type":"string","pattern":"^[^.\\x00-\\x1f\\x7f]+$"},
+    "contributions": {"type":"object","propertyNames":{"$ref":"#/$defs/contributionName"},"additionalProperties":{"oneOf":[{"$ref":"#/$defs/packagePath"},{"$ref":"#/$defs/contributions"}]}},
+    "contributionsWithoutFiles": {"type":"object","additionalProperties":{"$ref":"#/$defs/contributionsWithoutFiles"}},
+    "dependency": {"type":"object","required":["id","version"],"properties":{"id":{"$ref":"#/$defs/pluginId"},"version":{"$ref":"#/$defs/version"}}},
+    "manifest": {
+      "type":"object",
+      "required":["schema","id","name","version","target","runtime","dependencies"],
+      "properties":{"schema":{"const":2},"id":{"$ref":"#/$defs/pluginId"},"name":{"$ref":"#/$defs/title"},"version":{"$ref":"#/$defs/version"},"target":{"const":"linux-x86_64"},"runtime":{"const":"vedit-linux-x86_64-v1"},"dependencies":{"type":"array","items":{"$ref":"#/$defs/dependency"}},"entrypoint":{"$ref":"#/$defs/packagePath"},"contributions":{"$ref":"#/$defs/contributions"},"library":false,"abi":false},
+      "anyOf":[
+        {"required":["entrypoint"]},
+        {"required":["contributions"],"properties":{"contributions":{"not":{"$ref":"#/$defs/contributionsWithoutFiles"}}}}
+      ]
+    },
+    "processString": {"type":"string","pattern":"^[^\\x00]*$"},
+    "program": {"oneOf":[{"$ref":"#/$defs/absolutePath"},{"type":"string","pattern":"^[^/\\x00]+$"}]},
+    "environment": {"type":"object","propertyNames":{"type":"string","pattern":"^[^=\\x00]+$"},"additionalProperties":{"$ref":"#/$defs/processString"}},
+    "empty": {"type":"object","additionalProperties":false},
+    "localIdObject": {"type":"object","additionalProperties":false,"required":["id"],"properties":{"id":{"$ref":"#/$defs/localId"}}},
+    "toolIdObject": {"type":"object","additionalProperties":false,"required":["id"],"properties":{"id":{"$ref":"#/$defs/toolId"}}},
+    "textObject": {"type":"object","additionalProperties":false,"required":["text"],"properties":{"text":{"type":"string"}}},
+    "pathObject": {"type":"object","additionalProperties":false,"required":["path"],"properties":{"path":{"$ref":"#/$defs/absolutePath"}}},
+    "position": {"type":"object","additionalProperties":false,"required":["line","column"],"properties":{"line":{"$ref":"#/$defs/coordinate"},"column":{"$ref":"#/$defs/coordinate"}}},
+    "coordinate": {"type":"integer","minimum":0,"maximum":2147483647},
+    "range": {"type":"object","additionalProperties":false,"required":["start","end"],"properties":{"start":{"$ref":"#/$defs/position"},"end":{"$ref":"#/$defs/position"}}},
+    "controls": {"type":"array","items":{"oneOf":[{"$ref":"#/$defs/textControl"},{"$ref":"#/$defs/tableControl"},{"$ref":"#/$defs/treeControl"}]}},
+    "textControl": {"type":"object","additionalProperties":false,"required":["id","type","text"],"properties":{"id":{"$ref":"#/$defs/localId"},"type":{"enum":["label","text","button","input"]},"text":{"type":"string"}}},
+    "columns": {"type":"array","minItems":1,"items":{"type":"string"}},
+    "cells": {"type":"array","items":{"type":"string"}},
+    "tableRow": {"type":"object","additionalProperties":false,"required":["id","cells"],"properties":{"id":{"$ref":"#/$defs/localId"},"cells":{"$ref":"#/$defs/cells"}}},
+    "treeRow": {"type":"object","additionalProperties":false,"required":["id","cells"],"properties":{"id":{"$ref":"#/$defs/localId"},"cells":{"$ref":"#/$defs/cells"},"children":{"type":"array","items":{"$ref":"#/$defs/treeRow"}}}},
+    "tableControl": {"type":"object","additionalProperties":false,"required":["id","type","columns","rows"],"properties":{"id":{"$ref":"#/$defs/localId"},"type":{"const":"table"},"columns":{"$ref":"#/$defs/columns"},"rows":{"type":"array","items":{"$ref":"#/$defs/tableRow"}}}},
+    "treeControl": {"type":"object","additionalProperties":false,"required":["id","type","columns","rows"],"properties":{"id":{"$ref":"#/$defs/localId"},"type":{"const":"tree"},"columns":{"$ref":"#/$defs/columns"},"rows":{"type":"array","items":{"$ref":"#/$defs/treeRow"}}}},
+    "resource": {"type":"object","additionalProperties":false,"required":["pluginId","pluginRoot","path"],"properties":{"pluginId":{"$ref":"#/$defs/pluginId"},"pluginRoot":{"$ref":"#/$defs/absolutePath"},"path":{"$ref":"#/$defs/absolutePath"}}}
+  }
+}

@@ -1,0 +1,33 @@
+name: ci
+
+on:
+  pull_request:
+    branches: [main, dev]
+  push:
+    branches: [main, dev]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  scala-plugin-self-tests:
+    name: Verify VEdit Scala plugin peer, protocol conformance, and manifests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Check build and test toolchain
+        run: |
+          cmake --version
+          g++ --version
+          python3 --version
+          readelf --version | head -n 1
+      - name: Run standalone Scala plugin test suite
+        run: bash test.sh

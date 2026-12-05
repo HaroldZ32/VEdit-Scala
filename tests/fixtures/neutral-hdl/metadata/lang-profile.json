@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "id": "neutral-hdl",
+  "detect": ["org.example.neutral", "neutral-core"],
+  "seed": "state/offline-snapshot",
+  "cacheKey": "state/key.txt",
+  "example": "samples/counter",
+  "tool": {
+    "path": "native/neutral-tool",
+    "environment": "NEUTRAL_TOOL_PATH",
+    "value": "file"
+  }
+}
